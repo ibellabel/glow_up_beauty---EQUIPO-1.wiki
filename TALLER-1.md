@@ -10,4 +10,4 @@
 
 
 ## Diagrama
-<img width="1068" height="2106" alt="Diagrama TALLER 1" src="https://github.com/user-attachments/assets/055e2565-b0a0-430d-891e-29dd99d18bf3" />
+<img width="500" height="600" alt="Diagrama TALLER 1" src="https://github.com/user-attachments/assets/055e2565-b0a0-430d-891e-29dd99d18bf3" />
