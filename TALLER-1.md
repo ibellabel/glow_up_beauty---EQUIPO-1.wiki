@@ -29,3 +29,6 @@ orden.procesarPago()
 ## Como interactuan 
 La vista recibe la peticion -> llama al service -> el service usa el builder para crear la orden -> el service usa la factory para obtener el notificador
 -> se notifica que la orden fue creada 
+
+## Diagrama
+<img width="300" height="600" alt="Diagrama TALLER 1" src="https://github.com/user-attachments/assets/db11c9bf-acd1-4145-ab5e-3f3c4012a36f" />
