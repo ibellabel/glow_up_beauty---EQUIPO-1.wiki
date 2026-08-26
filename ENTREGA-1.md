@@ -51,3 +51,107 @@ DireccionEnvio | Dirección de entrega asociada a un Usuario
 <!--EndFragment-->
 </body>
 </html>
+
+----------------------------
+## Service-Layer 
+En el estado inicial del proyecto se encontro que la separacion por capas estaba parcialmente implicada: ya existian ondenService, OrdenBuilder y NotificadorFactory y la creacion de ordenes ya estaba desacoplada de la vista.  Pero en productos, categorias, reseñas, direcciones todavia se manejaban directamente desde views.py.
+ProductoService
+
+Antes, la consulta de productos vivía directamente en ProductoListView (Producto.objects.all() dentro de la vista). Ahora la consulta pertenece al Service, y la vista solo la invoca.
+
+CategoriaService
+
+Mismo caso: CategoriaListView consultaba directamente Categoria.objects.all(). Se movió esa responsabilidad al Service.
+
+ResenaService
+Controla:
+
+Listado de reseñas.
+Creación de reseñas.
+
+DireccionEnvioService
+Controla:
+
+Listado de direcciones.
+Creación de direcciones.
+ 
+Antes de views.py las vistas accedian directamente a los modelos y guardaban datos directamente, tenian responsabilidades de persistencia demas de las de presentacion.
+Despues las vistas llaman a los services correspondientes. Por ejemplo, la creacion de una reseña o de una direccion pasa por ResenaService y DireccionEnvioService respectivamente, en vez de tocar el modelo directamente.
+
+Antes:   Vista -> Modelo (acceso y persistencia mezclados con presentación)
+Después: Vista -> Service -> Modelo
+
+1. recibir una notificacion
+2. validar el serializer
+3. llamar al service
+4. serializar la respuesta
+5. devolver el codigo http
+
+se agrego una prueba con un metodo setup() que crea datos de prueba aislados en una base de datos temporal:
+- Usuario "Ana".
+- Marca "Glow".
+- Categoría "Rostro".
+- Producto "Crema hidratante" (precio 25.00, stock 5).
+
+Test 1 — Listado de productos y categorías Verifica que ProductoService.listar() devuelve el producto esperado y que CategoriaService.listar() devuelve la categoría esperada.
+
+Test 2 — Creación de reseña Verifica que se pueda crear una reseña mediante ResenaService, y que quede relacionada tanto con el usuario correcto como con el producto correcto.
+
+Test 3 — Creación de dirección Verifica que se pueda crear una dirección mediante DireccionEnvioService, que pertenezca al usuario correcto y que esPrincipal quede en True.
+
+## Diagrama de secuencia 
+
+```mermaid
+sequenceDiagram
+    actor Cliente
+    participant View as CrearOrdenView (APIView)
+    participant Ser as CrearOrdenSerializer
+    participant Svc as OrdenService
+    participant Bld as OrdenBuilder
+    participant DB as Base de datos
+    participant Pas as PasarelaPago
+    participant Fab as NotificadorFactory
+
+    Cliente->>View: POST /api/ordenes/crear/ {usuario_id, productos_ids}
+    View->>Ser: validar datos de entrada
+    alt datos inválidos
+        Ser-->>View: errores
+        View-->>Cliente: 400 Bad Request
+    end
+    View->>Svc: crear_orden(usuario_id, productos_ids)
+    Svc->>DB: obtener Usuario / Productos
+    alt usuario o producto no existe
+        DB-->>Svc: DoesNotExist
+        Svc-->>View: UsuarioNoEncontradoError / ProductoNoEncontradoError
+        View-->>Cliente: 404 Not Found
+    end
+    Svc->>Bld: para_usuario().con_productos().build()
+    Bld->>Bld: validar_stock() por producto
+    alt sin stock
+        Bld-->>Svc: StockInsuficienteError
+        Svc-->>View: propaga excepción
+        View-->>Cliente: 409 Conflict
+    end
+    Bld->>DB: guardar Orden (PENDIENTE)
+    Svc->>Svc: calcular_total_orden() / calcular_comision_marca()
+    Svc->>DB: guardar_total()
+    Svc->>Pas: procesar(orden)
+    Pas->>DB: crear Pago (APROBADO)
+    Pas-->>Svc: pago
+    Svc->>DB: marcar_como("CONFIRMADA")
+    Svc->>Fab: crear() -> Notificador (Email o Consola)
+    Fab-->>Svc: notificador
+    Svc->>Cliente: enviar_confirmacion(orden)
+    Svc-->>View: orden creada (con su pago)
+    View-->>Cliente: 201 Created + OrdenSerializer(orden)
+```
+### API-Gateway 
+- contratos estables y versionables toda entrada/salida pasa por serializers DRF. El "contrato" de la API es explícito y desacoplado de los Models de Django — se puede versionar (/api/v1/...) sin tocar el dominio.
+
+- Códigos de estado HTTP semánticos: un Gateway puede enrutar, cachear o aplicar circuit breakers basándose en respuestas HTTP estándar, sin necesitar lógica adicional.
+
+- Stateless por diseño: las APIView no guardan estado en memoria entre requests la informacion de la base de datos, lo cual es requisito para que un Gateway pueda balancear carga entre múltiples instancias del servicio.
+
+- Autenticación centralizable: DRF permite añadir clases de autenticación a nivel de settings.py (DEFAULT_AUTHENTICATION_CLASSES) sin tocar las vistas, que es exactamente el modelo que un Gateway espera cuando delega la validación de tokens aguas arriba y reenvía las peticiones ya autenticadas.
+
+- Separación por dominios: core/ (órdenes y pagos) y tienda/ (catálogo, productos, categorías, reseñas, direcciones) están desacoplados a propósito. Si el sistema crece, cada uno podría convertirse en un microservicio independiente registrado en el Gateway bajo su propia ruta sin reescribir lógica de negocio, porque esta ya vive fuera de las vistas — tanto en OrdenService como en los Services agregados en esta iteracion. 
