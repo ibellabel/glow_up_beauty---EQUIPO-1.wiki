@@ -24,7 +24,7 @@ core/              # Capa de aplicación y dominio, independiente de un solo mod
 tienda/            # App de Django "clásica": Models (persistencia), admin y endpoints simples de catálogo
 
 
-### configuracion genertal del proyecto 
+### configuracion general del proyecto 
 
 - tienda/ solo tiene models + endpoints de solo lectura. Es la capa de persistencia. Deliberadamente no tiene logica de negocio, cumple con el requisito.
 - core/domain/ contiene las reglas del negocio en donde se hace el calculo de totales, comisiones, validacion de stock como funciones puras y el builder de orden. El dominio no depende de Django REST framework ni de HTTP, por lo que se pueda testear sin levantar un servidor.
