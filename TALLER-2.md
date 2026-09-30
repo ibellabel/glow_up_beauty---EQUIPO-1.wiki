@@ -1,6 +1,9 @@
 # Migración a Microservicios (Strangler Pattern)
 
-**Proyecto:** Glow Up Beauty (Beauty Commerce) · **Curso:** Arquitectura de Software 2026 · **Taller 02**
+**Proyecto:** Glow Hive (Beauty Commerce) · **Curso:** Arquitectura de Software 2026 · **Taller 02**
+
+**NOTA:** Se cambió el nombre del proyecto porue el nombre era muy extenso, por ende, se cambio por uno mas corto (Glow Hive).
+
 **Módulo estrangulado:** Notificaciones (Django → Flask)
 
 ---
@@ -420,7 +423,7 @@ La misma URL base (`http://localhost`) atiende ambos servicios: Nginx decide el 
 ---
 
 
-**Prueba integración microservicio**
+## 6. Prueba integración microservicio
 
 <img width="691" height="755" alt="image" src="https://github.com/user-attachments/assets/8616b76b-1860-4545-b8df-6e658a360f44" />
 
