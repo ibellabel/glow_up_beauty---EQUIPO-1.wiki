@@ -425,9 +425,9 @@ La misma URL base (`http://localhost`) atiende ambos servicios: Nginx decide el 
 
 ## 6. Prueba integración microservicio
 
-<img width="691" height="755" alt="image" src="https://github.com/user-attachments/assets/8616b76b-1860-4545-b8df-6e658a360f44" />
+<img width="450" height="500" alt="image" src="https://github.com/user-attachments/assets/8616b76b-1860-4545-b8df-6e658a360f44" />
 
-<img width="670" height="673" alt="image" src="https://github.com/user-attachments/assets/102fc852-5547-4794-872d-82736fe67c90" />
+<img width="450" height="500" alt="image" src="https://github.com/user-attachments/assets/102fc852-5547-4794-872d-82736fe67c90" />
 
 esta en al prueba de la integracion del microservicio en donde primero entramos al admin, luego bajamos hasta tienda en donde nos metimos a productos y usuarios, en donde el usuarios aparecia las personas previamente que ya teniamos creadas para hacer las pruebas y en productos los que teniamos ya creados y sacamos el id de cada uno de ellos.
 aca hacemos la prueba de el monolito de django, en su flujo notmal de crear una orden, usamos el microservicio automaticamente, sin que nadie tenga que llamarlo aparte.
