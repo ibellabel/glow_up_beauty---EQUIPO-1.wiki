@@ -420,16 +420,41 @@ La misma URL base (`http://localhost`) atiende ambos servicios: Nginx decide el 
 ---
 
 
-## 6. Git Flow del equipo
+**Prueba integración microservicio**
 
-Convención de commits semánticos usada:
+<img width="691" height="755" alt="image" src="https://github.com/user-attachments/assets/8616b76b-1860-4545-b8df-6e658a360f44" />
 
-| Prefijo | Uso |
-|---|---|
-| `feat:` | Nueva funcionalidad (ej. `feat: agrega microservicio flask de notificaciones`) |
-| `chore:` | Infraestructura y configuración (ej. `chore: agrega docker-compose con flask y nginx`) |
-| `docs:` | Documentación (ej. `docs: agrega matriz de decisión a la wiki`) |
-| `fix:` | Correcciones |
-| `refactor:` | Reorganización sin cambiar comportamiento |
+<img width="670" height="673" alt="image" src="https://github.com/user-attachments/assets/102fc852-5547-4794-872d-82736fe67c90" />
 
-Ramas: `main` (estable) y ramas de trabajo `feature/*` integradas por Pull Request.
+esta en al prueba de la integracion del microservicio en donde primero entramos al admin, luego bajamos hasta tienda en donde nos metimos a productos y usuarios, en donde el usuarios aparecia las personas previamente que ya teniamos creadas para hacer las pruebas y en productos los que teniamos ya creados y sacamos el id de cada uno de ellos.
+aca hacemos la prueba de el monolito de django, en su flujo notmal de crear una orden, usamos el microservicio automaticamente, sin que nadie tenga que llamarlo aparte.
+en donde se ve la "estrangulacion" de una funcionalidad: la logica sigue viviendo dentro del flujo de django ya que crea una orden sigue siendo un solo proceso desde el punto de vista del usuario, pero por dentro, una pieza especifica de ese proceso (notificar) ahora corre en otro servicio completamente distinto
+
+`usuario_id`: 2 → Camila Torres, la persona que hace la compra
+`productos_ids`: [6] → "Base AniK", el producto que está comprando
+
+funciona internamente de la siguente manera 
+La petición llegó a Nginx en el puerto 80
+Nginx vio que la ruta era `/api/ordenes/crear/` (no `/api/v2/notificaciones/...`), así que la reenvió hacia Django
+Django recibió la petición en `CrearOrdenView`, la validó con el `serializer`, y llamó a `OrdenService.crear_orden()`
+OrdenService hizo todo su trabajo normal: buscó al usuario y al producto por `ID`, usó OrdenBuilder para construir la orden validando stock, calculó el total con las reglas de negocio, y procesó el pago
+Al final de ese flujo, `OrdenService` llama a `self.notificador.enviar_confirmacion(orden)` — y aquí está la parte clave: como configuramos `ENV_TYPE=MICROSERVICIO` en el `docker-compose.yml`, la `NotificadorFactory` decidió usar `HTTPNotificador` en vez del notificador de consola/email locales
+`HTTPNotificador` hizo una petición HTTP real hacia `http://flask_notificaciones:5000/api/v2/notificaciones/confirmar` — es decir, saltó de Django hacia el microservicio Flask por su cuenta, sin que nosotros lo llamáramos manualmente
+Flask recibió esa petición, la procesó, y devolvió una respuesta exitosa.
+
+- *Creación de la orden*
+
+<img width="846" height="299" alt="image" src="https://github.com/user-attachments/assets/b5a30ac1-8f62-4f00-b751-91405a81dc62" />
+
+- *Vista de creación de orden en el flask*
+
+<img width="1354" height="262" alt="image" src="https://github.com/user-attachments/assets/a1979385-6283-4605-b661-205df4ad0314" />
+
+
+
+
+
+
+
+
+
